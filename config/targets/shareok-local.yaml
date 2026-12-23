@@ -1,0 +1,25 @@
+# The local DSpace 9.2 (development). One file per repository and environment.
+id: shareok-local
+adapter: dspace-swordv2
+serviceDocument: http://localhost:8080/server/swordv2/servicedocument
+credentialRef: file:~/.config/deposit-service/shareok-local.env   # reference only; mode 600, outside git
+onBehalfOf: true
+packaging:
+  entry: atom-dcterms
+  media: http://purl.org/net/sword/package/Binary
+maxFileSizeMb: 512
+collections:
+  default: http://localhost:8080/server/swordv2/collection/123456789/343072
+crosswalk: dspace-dc
+requestTimeout: PT180S
+# REST API for the DOI duplicate check (anonymous search: public archived items only)
+restApi: http://localhost:8080/server/api
+# Links shown to people for an existing item; SHAREOK shares handle links, never DOIs
+itemUrlBase: https://hdl.handle.net/
+# What people see: the repository's name on every page and in every message
+name: SHAREOK
+description: the University of Oklahoma's institutional repository
+# Deposits without files are allowed, and researchers with no SHAREOK account or no collection
+# deposit through this designated account
+metadataOnly: true
+fallbackLogin: vivo-fallback@test.invalid

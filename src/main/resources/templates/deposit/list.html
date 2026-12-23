@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${'My deposits – Deposit to ' + repo})}"></head>
+<body th:attr="data-session-timeout-seconds=${sessionTimeoutSeconds}">
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <main id="main" tabindex="-1">
+    <div th:replace="~{deposit/layout :: status}"></div>
+    <h1>My deposits</h1>
+    <p th:if="${attention.isEmpty() and withStaff.isEmpty() and finished.isEmpty()}">You have no deposits on your list.
+      To deposit a publication, open it in VIVO and choose Deposit to [[${repo}]].</p>
+
+    <section th:unless="${attention.isEmpty()}" aria-labelledby="attention-heading">
+      <h2 class="heading-m" id="attention-heading">Needs your attention</h2>
+      <table th:replace="~{deposit/layout :: depositTable(${attention}, 'Deposits that need your attention', 'hide')}"></table>
+    </section>
+
+    <section th:unless="${withStaff.isEmpty()}" aria-labelledby="staff-heading">
+      <h2 class="heading-m" id="staff-heading">With library staff</h2>
+      <p>These are being sent to [[${repo}]] or reviewed by library staff. They stay on your list until they are finished.</p>
+      <table th:replace="~{deposit/layout :: depositTable(${withStaff}, 'Deposits with library staff', 'hide')}"></table>
+    </section>
+
+    <section th:unless="${finished.isEmpty()}" aria-labelledby="finished-heading">
+      <h2 class="heading-m" id="finished-heading">Finished</h2>
+      <details class="details">
+        <summary class="details__summary"
+                 th:text="${'Show ' + finished.size() + (finished.size() == 1 ? ' finished deposit' : ' finished deposits')}">Show finished deposits</summary>
+        <p>Published or withdrawn. Use Remove from list to tidy up; nothing is deleted, and you can bring an entry back.</p>
+        <table th:replace="~{deposit/layout :: depositTable(${finished}, 'Finished deposits', 'hide')}"></table>
+      </details>
+    </section>
+
+    <p th:if="${hiddenCount > 0}"><a th:href="@{/deposit/hidden}"
+       th:text="${'Hidden deposits (' + hiddenCount + ')'}">Hidden deposits</a></p>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

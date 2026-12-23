@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Shared fragments for every wizard page. -->
+
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title}">Deposit to [[${repo}]]</title>
+  <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+  <link rel="stylesheet" th:href="@{/assets/wizard.css}">
+  <script th:src="@{/assets/wizard.js}" defer></script>
+</head>
+
+<!-- Skip link, service name, and the same navigation (incl. help: SC 3.2.6) on every page. -->
+<div th:fragment="header" th:remove="tag">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="site-header__name" th:href="@{/deposit}">Deposit to [[${repo}]]</a>
+      <nav aria-label="SwordBridge">
+        <ul class="site-nav">
+          <li><a th:href="@{/deposit}">My deposits</a></li>
+          <li th:if="${isStaff}"><a th:href="@{/deposit/staff}">Staff</a></li>
+          <li><a th:href="${helpUrl}">Help and contact</a></li>
+        </ul>
+      </nav>
+      <form th:if="${signedInAs != null}" class="site-header__account" method="post" th:action="@{/deposit/logout}">
+        <span th:text="${'Signed in as ' + signedInAs}">Signed in as Jane Depositor</span>
+        <button type="submit" class="link-button">Sign out</button>
+      </form>
+    </div>
+  </header>
+</div>
+
+<!-- Step progress; the current step carries aria-current="step". -->
+<nav th:fragment="progress(deposit, current)" class="progress" aria-label="Deposit steps">
+  <ol class="progress__list">
+    <li th:each="s : ${steps}" class="progress__item"
+        th:classappend="${s == current} ? ' progress__item--current'">
+      <a th:if="${s != current}" th:href="@{/deposit/{id}/{p}(id=${deposit.id()},p=${s.path()})}"
+         th:text="${s.number() + '. ' + s.title()}">1. Details</a>
+      <span th:if="${s == current}" aria-current="step" th:text="${s.number() + '. ' + s.title()}">1. Details</span>
+    </li>
+  </ol>
+</nav>
+
+<!-- Error summary (SC 3.3.1): focused on load via autofocus, so it works without JavaScript. -->
+<div th:fragment="errorSummary(errors)" th:if="${errors != null and errors.any()}"
+     class="error-summary" tabindex="-1" autofocus aria-labelledby="error-summary-title">
+  <h2 class="error-summary__title" id="error-summary-title">There is a problem</h2>
+  <ul class="error-summary__list">
+    <li th:each="e : ${errors.entries()}"><a th:href="${e.href()}" th:text="${e.message()}">Message</a></li>
+  </ul>
+</div>
+
+<!-- Confirmation after an action, announced without moving focus (SC 4.1.3). -->
+<div th:fragment="status" class="status-message" role="status">
+  <p th:if="${statusMessage}" th:text="${statusMessage}"></p>
+</div>
+
+<!-- A table of deposits for "My deposits" / "Hidden deposits"; action = 'hide' or 'restore'. -->
+<table th:fragment="depositTable(rows, caption, action)" class="table">
+  <caption class="visually-hidden" th:text="${caption}">Deposits</caption>
+  <thead><tr><th scope="col">Publication</th><th scope="col">Status</th><th scope="col">Last changed</th>
+    <th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody th:with="ui=${T(org.shareok.deposit.web.WizardController)}">
+    <tr th:each="d : ${rows}">
+      <td><a th:href="@{/deposit/{id}(id=${d.id()})}" th:text="${d.record().title() ?: 'Untitled'}">Title</a></td>
+      <td th:text="${ui.stateText(d.state(), repo)}">Draft</td>
+      <td th:text="${ui.date(d.updatedAt())}">11 August 2026</td>
+      <td>
+        <form th:if="${action == 'hide' and ui.hideable(d.state())}" method="post" th:action="@{/deposit/{id}/hide(id=${d.id()})}">
+          <button type="submit" class="button button--secondary button--small">Remove from list<span class="visually-hidden"
+                  th:text="${': ' + (d.record().title() ?: 'Untitled')}"></span></button>
+        </form>
+        <form th:if="${action == 'restore'}" method="post" th:action="@{/deposit/{id}/restore(id=${d.id()})}">
+          <button type="submit" class="button button--secondary button--small">Restore to list<span class="visually-hidden"
+                  th:text="${': ' + (d.record().title() ?: 'Untitled')}"></span></button>
+        </form>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- Staff page: failed deposits, with a Try again button per row. -->
+<table th:fragment="staffFailedTable(rows, caption)" class="table"
+       th:with="ui=${T(org.shareok.deposit.web.StaffController)}">
+  <caption class="visually-hidden" th:text="${caption}">Deposits</caption>
+  <thead><tr><th scope="col">Publication</th><th scope="col">Depositor</th><th scope="col">Error</th>
+    <th scope="col">Attempts</th><th scope="col">Last change</th>
+    <th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  <tr th:each="d : ${rows}">
+    <td><a th:href="@{/deposit/{id}(id=${d.id()})}" th:text="${d.record().title() ?: 'Untitled'}">Title</a></td>
+    <td th:text="${d.depositorLogin()}">jane@ou.edu</td>
+    <td><span th:text="${d.lastErrorClass()}">PERMANENT</span>: <span th:text="${d.lastError()}">message</span></td>
+    <td th:text="${d.attempts()}">6</td>
+    <td th:text="${ui.when(d.updatedAt())}">date</td>
+    <td><form method="post" th:action="@{/deposit/staff/deposits/{id}/retry(id=${d.id()})}">
+      <button type="submit" class="button button--secondary button--small">Try again<span class="visually-hidden"
+              th:text="${': ' + (d.record().title() ?: 'Untitled')}"></span></button></form></td>
+  </tr>
+  </tbody>
+</table>
+
+<!-- Text input with label, optional hint, inline error and the matching ARIA wiring. -->
+<div th:fragment="text(id, label, hint, value, extraClass)" class="field"
+     th:classappend="${errors.has(id)} ? ' field--error'"
+     th:with="describedBy=${#strings.trim((hint != null ? id + '-hint ' : '') + (errors.has(id) ? id + '-error' : ''))}">
+  <label class="label" th:for="${id}" th:text="${label}">Label</label>
+  <p class="hint" th:if="${hint != null}" th:id="${id + '-hint'}" th:text="${hint}">Hint</p>
+  <p class="error-message" th:if="${errors.has(id)}" th:id="${id + '-error'}">
+    <span class="visually-hidden">Error: </span><span th:text="${errors.message(id)}">Error</span>
+  </p>
+  <input class="input" type="text" th:classappend="${extraClass}" th:id="${id}" th:name="${id}" th:value="${value}"
+         th:attr="aria-invalid=${errors.has(id) ? 'true' : null},aria-describedby=${#strings.isEmpty(describedBy) ? null : describedBy}">
+</div>
+
+<div th:fragment="textarea(id, label, hint, value, rows)" class="field"
+     th:classappend="${errors.has(id)} ? ' field--error'"
+     th:with="describedBy=${#strings.trim((hint != null ? id + '-hint ' : '') + (errors.has(id) ? id + '-error' : ''))}">
+  <label class="label" th:for="${id}" th:text="${label}">Label</label>
+  <p class="hint" th:if="${hint != null}" th:id="${id + '-hint'}" th:text="${hint}">Hint</p>
+  <p class="error-message" th:if="${errors.has(id)}" th:id="${id + '-error'}">
+    <span class="visually-hidden">Error: </span><span th:text="${errors.message(id)}">Error</span>
+  </p>
+  <textarea class="textarea" th:id="${id}" th:name="${id}" th:rows="${rows}" th:text="${value}"
+            th:attr="aria-invalid=${errors.has(id) ? 'true' : null},aria-describedby=${#strings.isEmpty(describedBy) ? null : describedBy}"></textarea>
+</div>
+
+<!-- Footer, plus the session time-out warning that wizard.js reveals (SC 2.2.1). -->
+<div th:fragment="footer" th:remove="tag">
+  <footer class="site-footer">
+    <p><th:block th:if="${repoDescription != null}">[[${repo}]] is [[${repoDescription}]].</th:block>
+      <a th:href="${helpUrl}">Help and contact</a></p>
+  </footer>
+  <div class="timeout-warning" id="timeout-warning" role="alert" hidden>
+    <p>You will be signed out in about 2 minutes because you have not done anything for a while.
+      Everything you have entered so far is saved.</p>
+    <button type="button" class="button" id="stay-signed-in">Stay signed in</button>
+  </div>
+</div>
+</html>

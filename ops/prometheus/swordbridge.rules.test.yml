@@ -1,0 +1,125 @@
+# promtool test rules swordbridge.rules.test.yml  (README "Metrics and alerts")
+rule_files:
+  - swordbridge.rules.yml
+evaluation_interval: 1m
+
+tests:
+  # A refused credential pages at once; a deliberate staff pause does not, until it lasts 2 hours.
+  - interval: 1m
+    input_series:
+      - series: 'deposit_target_pauses_total{target="shareok",cause="refused"}'
+        values: '0 0 1 1 1 1 1 1 1 1 1 1 1 1 1'
+      - series: 'deposit_target_pauses_total{target="other",cause="staff"}'
+        values: '0 1 1 1'
+      - series: 'deposit_target_paused{target="other"}'
+        values: '0 1x150'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: DepositTargetRefusedCredentials
+        exp_alerts:
+          - exp_labels: {severity: page, target: shareok}
+            exp_annotations:
+              summary: "shareok refused SwordBridge's credentials; deposits are paused"
+              runbook: "docs/runbook.md#a-repository-is-paused"
+      - eval_time: 30m
+        alertname: DepositTargetRefusedCredentials
+        exp_alerts: []
+      - eval_time: 1h
+        alertname: DepositTargetStillPaused
+        exp_alerts: []
+      - eval_time: 2h5m
+        alertname: DepositTargetStillPaused
+        exp_alerts:
+          - exp_labels: {severity: ticket, target: other}
+            exp_annotations:
+              summary: "Deposits to other have been paused for over 2 hours"
+              description: "Nothing is sent while paused. Fix the cause, then Resume deposits on the staff page."
+              runbook: "docs/runbook.md#a-repository-is-paused"
+
+  # A 401 from the repository pages even before anything is paused.
+  - interval: 1m
+    input_series:
+      - series: 'deposit_target_requests_seconds_count{target="shareok",operation="complete",status="401"}'
+        values: '0 0 1'
+      - series: 'deposit_target_requests_seconds_count{target="shareok",operation="complete",status="200"}'
+        values: '0 5 10'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: DepositTargetRefusedCredentials
+        exp_alerts:
+          - exp_labels: {severity: page, target: shareok}
+            exp_annotations:
+              summary: "shareok refused SwordBridge's credentials; deposits are paused"
+              runbook: "docs/runbook.md#a-repository-is-paused"
+
+  # Plan: more than 3 FAILED_PERMANENT in an hour (3 is not enough; retryable failures do not count).
+  - interval: 5m
+    input_series:
+      - series: 'deposit_failures_total{target="shareok",error_class="PERMANENT",outcome="permanent"}'
+        values: '0 1 2 3 3 3 3 3 3 3 3 3 3'
+      - series: 'deposit_failures_total{target="shareok",error_class="RETRYABLE",outcome="retryable"}'
+        values: '0 10 20 30 40 50 60 70 80 90 100 110 120'
+      - series: 'deposit_failures_total{target="other",error_class="PERMANENT",outcome="permanent"}'
+        values: '0 2 4 6 6 6 6 6 6 6 6 6 6'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: DepositPermanentFailures
+        exp_alerts:
+          - exp_labels: {severity: page, target: other}
+            exp_annotations:
+              summary: "6 deposits to other failed permanently in the last hour"
+              runbook: "docs/runbook.md#re-driving-a-failed-deposit"
+
+  # Plan: a deposit in FILES_SENT for over 24 hours. SUBMITTED for days is normal (review).
+  - interval: 1h
+    input_series:
+      - series: 'deposit_state_oldest_age_seconds{target="shareok",state="FILES_SENT"}'
+        values: '0+3600x30'
+      - series: 'deposit_state_oldest_age_seconds{target="shareok",state="SUBMITTED"}'
+        values: '0+3600x30'
+    alert_rule_test:
+      - eval_time: 24h
+        alertname: DepositStuckSending
+        exp_alerts: []
+      - eval_time: 25h
+        alertname: DepositStuckSending
+        exp_alerts:
+          - exp_labels: {severity: ticket, target: shareok, state: FILES_SENT}
+            exp_annotations:
+              summary: "A deposit to shareok has been in FILES_SENT for 1d 1h 0m 0s"
+              runbook: "docs/runbook.md#a-deposit-is-stuck-part-way-through-sending"
+
+  # Plan: queue depth above threshold for 30 minutes (a short burst does not alert).
+  - interval: 1m
+    input_series:
+      - series: 'deposit_retries_due{target="shareok"}'
+        values: '25x10 5x10 25x40'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: DepositRetryQueueBacklog
+        exp_alerts: []
+      - eval_time: 55m
+        alertname: DepositRetryQueueBacklog
+        exp_alerts:
+          - exp_labels: {severity: ticket, target: shareok}
+            exp_annotations:
+              summary: "25 failed deposits to shareok are due for retry and not draining"
+              description: "The worker is not keeping up, is not running, or every retry fails again."
+              runbook: "docs/runbook.md#re-driving-a-failed-deposit"
+
+  # The gauges stop being refreshed (database unreachable).
+  - interval: 1m
+    input_series:
+      - series: 'deposit_gauges_refreshed_seconds'
+        values: '0+60x5 300x10'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: DepositMetricsStale
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: DepositMetricsStale
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: "SwordBridge has not read its database gauges for 10m 0s"
+              description: "Its database is probably unreachable; the deposit gauges show old values."

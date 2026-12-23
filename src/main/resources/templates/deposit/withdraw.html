@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${'Withdraw this deposit? – Deposit to ' + repo})}"></head>
+<body th:attr="data-session-timeout-seconds=${sessionTimeoutSeconds}">
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <main id="main" tabindex="-1">
+    <h1>Withdraw this deposit?</h1>
+    <p th:text="${deposit.record().title() ?: 'Untitled'}">Title</p>
+    <p>It will not be sent to [[${repo}]], and any files you uploaded will be deleted. You can start again from VIVO
+      later.</p>
+    <form method="post" th:action="@{/deposit/{id}/withdraw(id=${deposit.id()})}">
+      <button type="submit" class="button button--warning">Yes, withdraw it</button>
+    </form>
+    <p><a th:href="@{/deposit/{id}(id=${deposit.id()})}">No, keep my deposit</a></p>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

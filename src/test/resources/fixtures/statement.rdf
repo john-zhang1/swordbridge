@@ -1,0 +1,20 @@
+<rdf:RDF
+    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+    xmlns:sword="http://purl.org/net/sword/terms/"
+    xmlns:ore="http://www.openarchives.org/ore/terms/">
+  <ore:ResourceMap rdf:about="http://localhost:8080/server/swordv2/statement/4113481d-e3c4-40ae-9544-65ceba95a543.rdf">
+    <ore:describes>
+      <ore:Aggregation rdf:about="http://localhost:8080/server/swordv2/statement/4113481d-e3c4-40ae-9544-65ceba95a543.rdf#aggregation">
+        <sword:state>
+          <rdf:Description rdf:about="http://dspace.org/state/inreview">
+            <sword:stateDescription>The item is undergoing review prior to acceptance to the archive</sword:stateDescription>
+          </rdf:Description>
+        </sword:state>
+        <ore:aggregates>
+          <ore:AggregatedResource rdf:about="http://localhost:8080/server/swordv2/edit-media/bitstream/07551906-844d-4e31-8682-11e987f00bcc/spike-article.pdf"/>
+        </ore:aggregates>
+        <ore:isDescribedBy rdf:resource="http://localhost:8080/server/swordv2/statement/4113481d-e3c4-40ae-9544-65ceba95a543.rdf"/>
+      </ore:Aggregation>
+    </ore:describes>
+  </ore:ResourceMap>
+</rdf:RDF>

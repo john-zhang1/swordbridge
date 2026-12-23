@@ -1,0 +1,7 @@
+# build output and local runtime state (anchored: src/**/target/ is a Java package)
+/target/
+/var/
+# credentials never belong here
+*.env
+# macOS Finder metadata (psf shared folder)
+.DS_Store

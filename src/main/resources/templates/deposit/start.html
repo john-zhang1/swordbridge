@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${'Start a deposit – Deposit to ' + repo})}"></head>
+<body th:attr="data-session-timeout-seconds=${sessionTimeoutSeconds}">
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <main id="main" tabindex="-1">
+    <th:block th:if="${existing != null}">
+      <h1>You have already started this deposit</h1>
+      <p>Your work so far is saved.</p>
+      <p><a class="button" th:href="@{/deposit/{id}/review(id=${existing.id()})}">Continue your deposit</a></p>
+    </th:block>
+    <th:block th:if="${existing == null}" th:with="r=${publication}">
+      <h1>Deposit this publication to [[${repo}]]</h1>
+      <dl class="summary">
+        <div class="summary__row"><dt>Title</dt><dd th:text="${r.title() ?: 'Untitled'}"></dd></div>
+        <div class="summary__row"><dt>Authors</dt>
+          <dd th:text="${r.contributors().isEmpty() ? 'None listed' : #strings.listJoin(r.contributors().![displayName()], '; ')}"></dd></div>
+        <div class="summary__row"><dt>Date of publication</dt><dd th:text="${r.issued() ?: 'Not given'}"></dd></div>
+      </dl>
+      <p th:if="${depositor.fallback()}" class="notice">You do not have a [[${repo}]] account that can take deposits yet,
+        so this will be deposited through the library's account for VIVO deposits. Your name and ORCID iD are recorded
+        with it, and library staff can see who it is for.</p>
+      <p>You will check these details, add the files and choose a licence. It takes about 5 minutes,
+        and everything is saved as you go.</p>
+      <form method="post" th:action="@{/deposit/start}">
+        <input type="hidden" name="publication" th:value="${publicationUri}">
+        <button type="submit" class="button">Start deposit</button>
+      </form>
+    </th:block>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

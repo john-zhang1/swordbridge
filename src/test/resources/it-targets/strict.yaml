@@ -1,0 +1,12 @@
+# A second repository for per-repository settings: wants files, no fallback account, never called
+# (the checks under test run before any request).
+id: strict-target
+adapter: swordv2
+serviceDocument: http://strict.invalid/sd
+credentialRef: file:/nonexistent
+onBehalfOf: true
+maxFileSizeMb: 1
+collections:
+  default: http://strict.invalid/col/1
+crosswalk: dspace-dc
+name: Strict Repository

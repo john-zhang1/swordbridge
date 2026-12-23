@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${(errors.any() ? 'Error: ' : '') + 'Sign in – Deposit to ' + repo})}"></head>
+<body>
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <main id="main" tabindex="-1">
+    <div th:replace="~{deposit/layout :: errorSummary(${errors})}"></div>
+    <div th:replace="~{deposit/layout :: status}"></div>
+    <h1>Sign in</h1>
+    <p th:if="${repositories.size() <= 1}">Use your [[${repo}]] account: the same email address and password you
+      use to sign in to [[${repo}]]. [[${repo}]] checks them; this service does not keep your password.</p>
+    <p th:if="${repositories.size() > 1}">Choose the repository you deposit to, then use the same email address and
+      password you use to sign in there. The repository checks them; this service does not keep your password.</p>
+
+    <form method="post" th:action="@{/deposit/login}" novalidate>
+      <div class="field" th:if="${repositories.size() > 1}">
+        <fieldset class="fieldset">
+          <legend class="fieldset__legend">Repository</legend>
+          <div class="radio" th:each="r, it : ${repositories}">
+            <input class="radio__input" type="radio" name="repository" th:id="${'repository-' + it.index}"
+                   th:value="${r.id()}" th:checked="${r.id() == selectedRepository}">
+            <label class="radio__label" th:for="${'repository-' + it.index}" th:text="${r.name()}">SHAREOK</label>
+          </div>
+        </fieldset>
+      </div>
+      <input type="hidden" name="repository" th:if="${repositories.size() == 1}" th:value="${selectedRepository}">
+      <div class="field" th:classappend="${errors.has('email')} ? ' field--error'">
+        <label class="label" for="email">Email address</label>
+        <p class="error-message" th:if="${errors.has('email')}" id="email-error">
+          <span class="visually-hidden">Error: </span><span th:text="${errors.message('email')}"></span></p>
+        <input class="input" type="email" id="email" name="email" autocomplete="username" spellcheck="false"
+               th:value="${email}"
+               th:attr="aria-invalid=${errors.has('email') ? 'true' : null},aria-describedby=${errors.has('email') ? 'email-error' : null}">
+      </div>
+      <div class="field" th:classappend="${errors.has('password')} ? ' field--error'">
+        <label class="label" for="password">Password</label>
+        <p class="error-message" th:if="${errors.has('password')}" id="password-error">
+          <span class="visually-hidden">Error: </span><span th:text="${errors.message('password')}"></span></p>
+        <input class="input" type="password" id="password" name="password" autocomplete="current-password"
+               th:attr="aria-invalid=${errors.has('password') ? 'true' : null},aria-describedby=${errors.has('password') ? 'password-error' : null}">
+      </div>
+      <button type="submit" class="button">Sign in</button>
+    </form>
+
+    <h2 class="heading-m">No [[${repo}]] account?</h2>
+    <p>You need a [[${repo}]] account to deposit through this service for now.
+      <a th:href="${helpUrl}">Contact the library</a> and we can deposit your work for you.</p>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

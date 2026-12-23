@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${problemHeading + ' – Deposit to ' + repo})}"></head>
+<body>
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <main id="main" tabindex="-1">
+    <h1 th:text="${problemHeading}">Problem</h1>
+    <p th:text="${problemMessage}">Message</p>
+    <ul class="plain-list" th:if="${existingItems != null and !existingItems.isEmpty()}">
+      <li th:each="e : ${existingItems}">
+        <a th:if="${e.url() != null}" th:href="${e.url()}" th:text="${e.title() ?: e.url()}">Existing item</a>
+        <span th:if="${e.url() == null}"
+              th:text="${(e.title() ?: 'Untitled') + ' (' + T(org.shareok.deposit.service.DepositService).describeState(e.state()).replace('their workspace', 'your ' + repo + ' workspace') + ')'}">Existing item</span>
+      </li>
+    </ul>
+    <p><a href="/deposit">Go to my deposits</a></p>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

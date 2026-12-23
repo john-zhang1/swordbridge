@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${(errors.any() ? 'Error: ' : '') + step.label() + ' – Deposit to ' + repo})}"></head>
+<body th:attr="data-session-timeout-seconds=${sessionTimeoutSeconds}">
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <nav th:replace="~{deposit/layout :: progress(${deposit}, ${step})}"></nav>
+  <main id="main" tabindex="-1">
+    <div th:replace="~{deposit/layout :: errorSummary(${errors})}"></div>
+    <p class="caption" th:text="${step.label()}">Step 1 of 5</p>
+    <h1>Publication details</h1>
+    <p>We filled these in from VIVO. Check them and correct anything that is wrong.</p>
+    <form method="post" th:action="@{/deposit/{id}/details(id=${deposit.id()})}" novalidate>
+      <!-- Collections follow the depositor's repository permissions. -->
+      <div class="field" th:if="${collections.size() > 1}" th:classappend="${errors.has('collection-1')} ? ' field--error'">
+        <fieldset class="fieldset" th:attr="aria-describedby=${errors.has('collection-1') ? 'collection-error' : null}">
+          <legend class="fieldset__legend">Where in [[${repo}]] should it go?</legend>
+          <p class="error-message" th:if="${errors.has('collection-1')}" id="collection-error">
+            <span class="visually-hidden">Error: </span><span th:text="${errors.message('collection-1')}"></span></p>
+          <div class="radios">
+            <div class="radio" th:each="c, it : ${collections}">
+              <input class="radio__input" type="radio" name="collection" th:id="${'collection-' + it.count}"
+                     th:value="${c.iri()}" th:checked="${c.iri() == deposit.collectionIri()}">
+              <label class="radio__label" th:for="${'collection-' + it.count}" th:text="${c.title()}">Collection</label>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+      <p th:if="${collections.size() == 1}">It will go to the
+        <strong th:text="${collections[0].title()}">collection</strong> collection in [[${repo}]].</p>
+      <div th:replace="~{deposit/layout :: text('title', 'Title', null, ${form.title()}, 'input--wide')}"></div>
+      <div th:replace="~{deposit/layout :: text('issued', 'Date of publication', 'A year, year and month, or full date, for example 2026, 2026-03 or 2026-03-15', ${form.issued()}, 'input--date')}"></div>
+      <div th:replace="~{deposit/layout :: text('doi', 'DOI (optional)', 'For example 10.1234/abcd. Leave blank if the publication has no DOI.', ${form.doi()}, 'input--wide')}"></div>
+      <div th:replace="~{deposit/layout :: text('venue', 'Journal, book or conference (optional)', null, ${form.venue()}, 'input--wide')}"></div>
+      <fieldset class="fieldset field">
+        <legend class="fieldset__legend">Volume, issue and pages (optional)</legend>
+        <div class="inline-fields">
+          <div th:replace="~{deposit/layout :: text('volume', 'Volume', null, ${form.volume()}, 'input--short')}"></div>
+          <div th:replace="~{deposit/layout :: text('issue', 'Issue', null, ${form.issue()}, 'input--short')}"></div>
+          <div th:replace="~{deposit/layout :: text('pageStart', 'First page', null, ${form.pageStart()}, 'input--short')}"></div>
+          <div th:replace="~{deposit/layout :: text('pageEnd', 'Last page', null, ${form.pageEnd()}, 'input--short')}"></div>
+        </div>
+      </fieldset>
+      <div th:replace="~{deposit/layout :: textarea('abstractText', 'Abstract (optional)', null, ${form.abstractText()}, 8)}"></div>
+      <div th:replace="~{deposit/layout :: textarea('subjects', 'Keywords (optional)', 'One keyword or phrase per line', ${form.subjects()}, 4)}"></div>
+      <p th:if="${deposit.record().sourceUri()}">
+        <a th:href="${deposit.record().sourceUri()}">View this publication in VIVO</a>
+      </p>
+      <button type="submit" class="button">Save and continue</button>
+    </form>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

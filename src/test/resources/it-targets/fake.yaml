@@ -1,0 +1,13 @@
+# Profile for the in-memory FakeDepositTarget bean (it replaces the adapter with this id).
+id: fake-target
+adapter: swordv2
+serviceDocument: http://fake.invalid/sd
+credentialRef: file:/nonexistent
+onBehalfOf: true
+maxFileSizeMb: 1
+collections:
+  default: http://fake.invalid/col/1
+crosswalk: dspace-dc
+name: SHAREOK
+metadataOnly: true
+fallbackLogin: fallback@test.invalid

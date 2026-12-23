@@ -1,0 +1,20 @@
+# Local development: plain http, the worker on, one dev login.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+deposit:
+  worker:
+    enabled: true
+  # library staff (comma-separated repository logins)
+  authorization:
+    staff-logins: ${DEPOSIT_STAFF_LOGINS:}
+  # the fallback account is per repository now: fallbackLogin in config/targets/shareok-local.yaml
+  dev-user:
+    username: ${DEPOSIT_DEV_USER:dev}
+    password: ${DEPOSIT_DEV_PASSWORD:}
+    repository-login: ${DEPOSIT_DEV_REPOSITORY_LOGIN:vivo-depositor@test.invalid}
+    display-name: ${DEPOSIT_DEV_DISPLAY_NAME:Jane Depositor}
+    orcid: ${DEPOSIT_DEV_ORCID:0000-0002-1825-0097}

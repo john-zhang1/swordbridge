@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${(afterSubmit and errors.any() ? 'Error: ' : '') + step.label() + ' – Deposit to ' + repo})}"></head>
+<body th:attr="data-session-timeout-seconds=${sessionTimeoutSeconds}" th:with="r=${deposit.record()}">
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <nav th:replace="~{deposit/layout :: progress(${deposit}, ${step})}"></nav>
+  <main id="main" tabindex="-1">
+    <!-- th:replace runs before th:if on the same element, so the condition lives on a wrapper -->
+    <th:block th:if="${afterSubmit}"><div th:replace="~{deposit/layout :: errorSummary(${errors})}"></div></th:block>
+    <div th:if="${!afterSubmit and errors.any()}" class="notice" aria-labelledby="todo-title">
+      <h2 class="notice__title" id="todo-title">Before you can submit</h2>
+      <ul class="notice__list">
+        <li th:each="e : ${errors.entries()}"><a th:href="${e.href()}" th:text="${e.message()}">Fix</a></li>
+      </ul>
+    </div>
+    <p class="caption" th:text="${step.label()}">Step 5 of 5</p>
+    <h1>Check your deposit before submitting</h1>
+
+    <p th:if="${deposit.viaFallback()}" class="notice">This will be deposited through the library's account for VIVO
+      deposits, because you do not have a [[${repo}]] account that can take deposits yet. Your name and ORCID iD are
+      recorded with it.</p>
+    <p th:if="${deposit.filesExpired()}" class="notice">The files you uploaded were deleted because this deposit was
+      not changed for <span th:text="${retentionDays}">7</span> days. Your details are saved.
+      <a th:href="@{/deposit/{id}/files(id=${deposit.id()})}">Upload your files again</a>.</p>
+    <h2 class="heading-m">Publication details</h2>
+    <dl class="summary">
+      <div class="summary__row"><dt>Collection</dt><dd th:text="${collectionTitle}"></dd>
+        <dd class="summary__action"><a th:href="@{/deposit/{id}/details(id=${deposit.id()})}">Change<span class="visually-hidden"> collection</span></a></dd></div>
+      <div class="summary__row"><dt>Title</dt><dd th:text="${r.title() ?: 'Not given'}"></dd>
+        <dd class="summary__action"><a th:href="@{/deposit/{id}/details(id=${deposit.id()})} + '#title'">Change<span class="visually-hidden"> title</span></a></dd></div>
+      <div class="summary__row"><dt>Date of publication</dt><dd th:text="${r.issued() ?: 'Not given'}"></dd>
+        <dd class="summary__action"><a th:href="@{/deposit/{id}/details(id=${deposit.id()})} + '#issued'">Change<span class="visually-hidden"> date of publication</span></a></dd></div>
+      <div class="summary__row"><dt>DOI</dt><dd th:text="${r.doi() ?: 'None'}"></dd>
+        <dd class="summary__action"><a th:href="@{/deposit/{id}/details(id=${deposit.id()})} + '#doi'">Change<span class="visually-hidden"> DOI</span></a></dd></div>
+      <div class="summary__row"><dt>Journal, book or conference</dt><dd th:text="${r.venue() ?: 'None'}"></dd>
+        <dd class="summary__action"><a th:href="@{/deposit/{id}/details(id=${deposit.id()})} + '#venue'">Change<span class="visually-hidden"> journal, book or conference</span></a></dd></div>
+      <div class="summary__row"><dt>Volume, issue and pages</dt>
+        <dd th:text="${(r.volume() == null and r.issue() == null and r.pageStart() == null and r.pageEnd() == null) ? 'None'
+            : (r.volume() != null ? 'Volume ' + r.volume() : '') + (r.issue() != null ? (r.volume() != null ? ', ' : '') + 'issue ' + r.issue() : '')
+              + (r.pageStart() != null or r.pageEnd() != null ? ((r.volume() != null or r.issue() != null) ? ', ' : '') + 'pages ' + (r.pageStart() ?: '?') + (r.pageEnd() != null ? '–' + r.pageEnd() : '') : '')}"></dd>
+        <dd class="summary__action"><a th:href="@{/deposit/{id}/details(id=${deposit.id()})} + '#volume'">Change<span class="visually-hidden"> volume, issue and pages</span></a></dd></div>
+      <div class="summary__row"><dt>Keywords</dt><dd th:text="${r.subjects().isEmpty() ? 'None' : #strings.listJoin(r.subjects(), ', ')}"></dd>
+        <dd class="summary__action"><a th:href="@{/deposit/{id}/details(id=${deposit.id()})} + '#subjects'">Change<span class="visually-hidden"> keywords</span></a></dd></div>
+    </dl>
+
+    <h2 class="heading-m">Authors</h2>
+    <p th:if="${r.contributors().isEmpty()}">No authors yet.</p>
+    <ol class="plain-list" th:unless="${r.contributors().isEmpty()}">
+      <li th:each="c : ${r.contributors()}"><span th:text="${c.displayName()}"></span><span th:if="${c.orcid()}"
+          th:text="${' (ORCID iD ' + c.orcid() + ')'}"></span></li>
+    </ol>
+    <p><a th:href="@{/deposit/{id}/authors(id=${deposit.id()})}">Change<span class="visually-hidden"> authors</span></a></p>
+
+    <h2 class="heading-m">Files</h2>
+    <p th:if="${files.isEmpty() and deposit.metadataOnly()}">None: the details only will be sent.</p>
+    <p th:if="${files.isEmpty() and !deposit.metadataOnly()}">No files yet.</p>
+    <ul class="plain-list" th:unless="${files.isEmpty()}">
+      <li th:each="f : ${files}" th:text="${f.filename()}"></li>
+    </ul>
+    <p><a th:href="@{/deposit/{id}/files(id=${deposit.id()})}">Change<span class="visually-hidden"> files</span></a></p>
+
+    <h2 class="heading-m">Licence and permission</h2>
+    <dl class="summary">
+      <div class="summary__row"><dt>Licence</dt><dd th:text="${r.rights() ?: 'Not chosen'}"></dd>
+        <dd class="summary__action"><a th:href="@{/deposit/{id}/rights(id=${deposit.id()})}">Change<span class="visually-hidden"> licence</span></a></dd></div>
+      <div class="summary__row"><dt>Permission to deposit</dt><dd th:text="${deposit.rightsAttested() ? 'Confirmed' : 'Not confirmed'}"></dd>
+        <dd class="summary__action"><a th:href="@{/deposit/{id}/rights(id=${deposit.id()})} + '#rightsAttested'">Change<span class="visually-hidden"> permission to deposit</span></a></dd></div>
+    </dl>
+
+    <h2 class="heading-m">Submit</h2>
+    <p>Library staff review every deposit before it appears in [[${repo}]]. You can withdraw it until they have
+      reviewed it.</p>
+    <form method="post" th:action="@{/deposit/{id}/submit(id=${deposit.id()})}">
+      <button type="submit" class="button" id="submit">Submit to [[${repo}]]</button>
+    </form>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

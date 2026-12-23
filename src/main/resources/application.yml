@@ -1,0 +1,101 @@
+spring:
+  application:
+    name: swordbridge
+  datasource:
+    url: ${DEPOSIT_DB_URL:jdbc:postgresql://127.0.0.1:5432/deposit_service}
+    # the runtime role: least privilege, owns nothing (README "Database roles")
+    username: ${DEPOSIT_DB_USER:deposit_app}
+    password: ${DEPOSIT_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration
+    # migrations run as the owner; afterMigrate.sql then grants the runtime role exactly what it needs
+    user: ${DEPOSIT_DB_OWNER_USER:${spring.datasource.username}}
+    password: ${DEPOSIT_DB_OWNER_PASSWORD:${spring.datasource.password}}
+    placeholders:
+      appRole: ${spring.datasource.username}
+  servlet:
+    multipart:
+      max-file-size: 512MB
+      max-request-size: 520MB
+  jackson:
+    default-property-inclusion: non_null
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${DEPOSIT_PORT:8095}
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus     # prometheus: scrape account only (deposit.metrics)
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    tags:
+      application: swordbridge
+
+deposit:
+  # refuse to start if the runtime role could rewrite the audit trail (owner, TRUNCATE, UPDATE, DELETE)
+  audit:
+    require-append-only: true
+  staging-dir: ${DEPOSIT_STAGING_DIR:var/staging}
+  staging-retention: 7d          # idle drafts lose their uploaded files after this (plan 7.5)
+  # A draft holds its publication and DOI against everyone else. One with no change or upload for
+  # expire-after is withdrawn by the worker. expire-after: 0 switches this off.
+  drafts:
+    expire-after: 90d
+  # What one deposit may hold in staging, on top of the repository's per-file limit (maxFileSizeMb
+  # in its profile). Request rate limiting is left to the reverse proxy.
+  uploads:
+    max-files: 20
+    max-total-size: 2GB
+  max-attempts: 6
+  retry-backoff: [1m, 5m, 30m, 2h]
+  status-poll-interval: 15m
+  # A deposit in review becomes REJECTED only if the repository still reports it as returned or
+  # deleted this long after first doing so (default: status-poll-interval, i.e. on the next poll).
+  # rejection-confirm-after: 15m
+  worker:
+    enabled: false
+    interval: 1m
+    lease: 10m
+    sweep-interval: 1h           # staging retention sweep
+  targets:
+    location: ${DEPOSIT_TARGETS:file:./config/targets/*.yaml}
+  # Who may deposit a publication besides its VIVO authors (matched by vCard email or ORCID iD):
+  # authorization:
+  #   staff-logins: [librarian@ou.edu]           # library staff: any publication, anyone's deposits
+  #   proxies:                                   # account -> VIVO people it may deposit for
+  #     "[dept-admin@ou.edu]": [https://vivo.ou.edu/individual/per123]
+  # Metrics (README "Metrics and alerts"): /actuator/prometheus answers only this scrape account
+  # (HTTP Basic), e.g. env:DEPOSIT_METRICS -> DEPOSIT_METRICS_USERNAME / _PASSWORD. Unset: no one.
+  metrics:
+    credential-ref: ${DEPOSIT_METRICS_CREDENTIAL_REF:}
+    refresh: 30s                 # database gauges (deposits by state, queue depth) are read this often
+  # Staff page (/deposit/staff): deposits part-way through sending for longer than this are "stuck"
+  operations:
+    stuck-after: 1h
+  # Credentials are references, never values: env:PREFIX (PREFIX_USERNAME / PREFIX_PASSWORD) or
+  # file:path (local development). See README "Credentials".
+  # VIVO connector: off unless base-url is set (env DEPOSIT_VIVO_BASEURL etc.). Example:
+  # vivo:
+  #   base-url: https://vivo.example.edu/
+  #   namespace: https://vivo.example.edu/individual/
+  #   credential-ref: env:DEPOSIT_VIVO              # or file:~/... locally; USE_SPARQL_QUERY_API
+  #   update-credential-ref: file:...    # write-back account, USE_SPARQL_UPDATE_API (default: credential-ref)
+  #   link-label: Full text in SHAREOK   # default "Full text in <the repository profile's name>"
+  #   request-timeout: 60s

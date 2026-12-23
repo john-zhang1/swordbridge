@@ -1,0 +1,13 @@
+/* "Deposit to SHAREOK" on VIVO publication pages. WCAG 2.2 AA: 44px target (SC 2.5.8 needs 24),
+   text contrast 6.4:1, a visible 3px focus outline (SC 2.4.7/2.4.11), works in forced colours. */
+.deposit-to-shareok { clear: both; margin: 0 0 1rem; }
+.deposit-to-shareok__button,
+.deposit-to-shareok__button:visited {
+  display: inline-block; min-height: 44px; min-width: 44px; padding: 10px 18px; box-sizing: border-box;
+  background: #1a6b3c; color: #fff; border: 2px solid #0f4a29; border-radius: 0;
+  font-weight: bold; font-size: 1rem; line-height: 1.4; text-decoration: none;
+}
+.deposit-to-shareok__button:hover { background: #0f4a29; color: #fff; text-decoration: underline; }
+.deposit-to-shareok__button:focus-visible { outline: 3px solid #b35a00; outline-offset: 3px; }
+.deposit-to-shareok__hint { margin: 0.375rem 0 0; color: #4a4a4a; font-size: 0.95rem; }
+@media (forced-colors: active) { .deposit-to-shareok__button { border-color: LinkText; } }

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${(errors.any() ? 'Error: ' : '') + step.label() + ' – Deposit to ' + repo})}"></head>
+<body th:attr="data-session-timeout-seconds=${sessionTimeoutSeconds}">
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <nav th:replace="~{deposit/layout :: progress(${deposit}, ${step})}"></nav>
+  <main id="main" tabindex="-1">
+    <div th:replace="~{deposit/layout :: errorSummary(${errors})}"></div>
+    <p class="caption" th:text="${step.label()}">Step 4 of 5</p>
+    <h1>Licence and permission</h1>
+    <form method="post" th:action="@{/deposit/{id}/rights(id=${deposit.id()})}" novalidate
+          th:with="licenceError=${'licence-' + licences[0].id()}">
+      <div class="field" th:classappend="${errors.has(licenceError)} ? ' field--error'">
+        <fieldset class="fieldset" th:attr="aria-describedby=${errors.has(licenceError) ? 'licence-error' : null}">
+          <legend class="fieldset__legend fieldset__legend--m">Which licence should [[${repo}]] show for this work?</legend>
+          <p class="error-message" th:if="${errors.has(licenceError)}" id="licence-error">
+            <span class="visually-hidden">Error: </span><span th:text="${errors.message(licenceError)}"></span></p>
+          <div class="radios">
+            <div class="radio" th:each="l : ${licences}">
+              <input class="radio__input" type="radio" name="licence" th:id="${'licence-' + l.id()}" th:value="${l.id()}"
+                     th:checked="${l.id() == chosenLicence}" th:attr="aria-describedby=${'licence-' + l.id() + '-hint'}">
+              <label class="radio__label" th:for="${'licence-' + l.id()}" th:text="${l.label()}">CC BY 4.0</label>
+              <p class="hint radio__hint" th:id="${'licence-' + l.id() + '-hint'}" th:text="${l.hint()}">Hint</p>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+      <div class="field" th:classappend="${errors.has('rightsAttested')} ? ' field--error'">
+        <fieldset class="fieldset">
+          <legend class="fieldset__legend fieldset__legend--m">Permission to deposit</legend>
+          <p class="error-message" th:if="${errors.has('rightsAttested')}" id="rightsAttested-error">
+            <span class="visually-hidden">Error: </span><span th:text="${errors.message('rightsAttested')}"></span></p>
+          <div class="checkbox">
+            <input class="checkbox__input" type="checkbox" id="rightsAttested" name="rightsAttested" value="true"
+                   th:checked="${attested}" th:attr="aria-describedby=${errors.has('rightsAttested') ? 'rightsAttested-error' : null}">
+            <label class="checkbox__label" for="rightsAttested">I confirm that I have the right to deposit this work in
+              [[${repo}]], and that doing so does not break any agreement with the publisher or anyone else's rights.</label>
+          </div>
+        </fieldset>
+      </div>
+      <button type="submit" class="button">Save and continue</button>
+    </form>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

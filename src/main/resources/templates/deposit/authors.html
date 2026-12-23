@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${(errors.any() ? 'Error: ' : '') + step.label() + ' – Deposit to ' + repo})}"></head>
+<body th:attr="data-session-timeout-seconds=${sessionTimeoutSeconds}">
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <nav th:replace="~{deposit/layout :: progress(${deposit}, ${step})}"></nav>
+  <main id="main" tabindex="-1">
+    <div th:replace="~{deposit/layout :: errorSummary(${errors})}"></div>
+    <p class="caption" th:text="${step.label()}">Step 2 of 5</p>
+    <h1>Authors</h1>
+    <p id="authors-hint">List the authors in the order they appear on the publication.
+      Use the Move up and Move down buttons to change the order.</p>
+    <form method="post" th:action="@{/deposit/{id}/authors(id=${deposit.id()})}" novalidate>
+      <!-- Pressing Enter in a field submits with the first submit button: make that "save",
+           not "Move down". Visually hidden, out of the tab order and hidden from assistive tech. -->
+      <button type="submit" name="action" value="save" class="visually-hidden" tabindex="-1" aria-hidden="true">Save</button>
+      <ol class="author-list" aria-describedby="authors-hint">
+        <li th:each="a, it : ${authors}" class="author-list__item">
+          <fieldset class="fieldset" th:id="${'author-' + it.count}" tabindex="-1">
+            <legend class="fieldset__legend" th:text="${'Author ' + it.count}">Author 1</legend>
+            <div class="field" th:classappend="${errors.has('family-' + it.count)} ? ' field--error'">
+              <label class="label" th:for="${'family-' + it.count}">Family name</label>
+              <p class="error-message" th:if="${errors.has('family-' + it.count)}" th:id="${'family-' + it.count + '-error'}">
+                <span class="visually-hidden">Error: </span><span th:text="${errors.message('family-' + it.count)}"></span></p>
+              <input class="input" type="text" name="family" th:id="${'family-' + it.count}" th:value="${a.family()}"
+                     th:attr="aria-invalid=${errors.has('family-' + it.count) ? 'true' : null},aria-describedby=${errors.has('family-' + it.count) ? 'family-' + it.count + '-error' : null}">
+            </div>
+            <div class="field">
+              <label class="label" th:for="${'given-' + it.count}">Given names</label>
+              <input class="input" type="text" name="given" th:id="${'given-' + it.count}" th:value="${a.given()}">
+            </div>
+            <div class="field" th:classappend="${errors.has('orcid-' + it.count)} ? ' field--error'">
+              <label class="label" th:for="${'orcid-' + it.count}">ORCID iD (optional)</label>
+              <p class="hint" th:id="${'orcid-' + it.count + '-hint'}">For example 0000-0002-1825-0097</p>
+              <p class="error-message" th:if="${errors.has('orcid-' + it.count)}" th:id="${'orcid-' + it.count + '-error'}">
+                <span class="visually-hidden">Error: </span><span th:text="${errors.message('orcid-' + it.count)}"></span></p>
+              <input class="input input--orcid" type="text" name="orcid" th:id="${'orcid-' + it.count}" th:value="${a.orcid()}"
+                     spellcheck="false" autocomplete="off"
+                     th:attr="aria-invalid=${errors.has('orcid-' + it.count) ? 'true' : null},aria-describedby=${'orcid-' + it.count + '-hint' + (errors.has('orcid-' + it.count) ? ' orcid-' + it.count + '-error' : '')}">
+            </div>
+            <div class="button-row">
+              <button type="submit" name="action" th:value="${'up-' + it.index}" class="button button--secondary"
+                      th:if="${!it.first}">Move up<span class="visually-hidden" th:text="${' author ' + it.count}"></span></button>
+              <button type="submit" name="action" th:value="${'down-' + it.index}" class="button button--secondary"
+                      th:if="${!it.last}">Move down<span class="visually-hidden" th:text="${' author ' + it.count}"></span></button>
+              <button type="submit" name="action" th:value="${'remove-' + it.index}" class="button button--secondary">Remove<span
+                      class="visually-hidden" th:text="${' author ' + it.count}"></span></button>
+            </div>
+          </fieldset>
+        </li>
+      </ol>
+      <p><button type="submit" name="action" value="add" class="button button--secondary">Add another author</button></p>
+      <button type="submit" name="action" value="save" class="button">Save and continue</button>
+    </form>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

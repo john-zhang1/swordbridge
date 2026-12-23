@@ -1,0 +1,41 @@
+# PublicationRecord -> dcterms terms, as sent in the SWORD v2 Atom entry. DSpace's SimpleDC entry
+# ingester maps each term through swordv2-server.simpledc.* (verified on DSpace 9.2):
+#   title->dc.title  creator->dc.contributor.author  issued->dc.date.issued  identifier->dc.identifier.doi
+#   abstract->dc.description.abstract  isPartOf->dc.relation.ispartof  subject->dc.subject
+#   type->dc.type  rights->dc.rights  source->dc.source
+# Entry order is the order below; repeated values (authors, subjects) keep their record order.
+namespace: http://purl.org/dc/terms/
+fields:
+  title: title
+  contributors: creator
+  issued: issued
+  doi: identifier          # -> dc.identifier.doi, via swordv2-server.simpledc.identifier in local.cfg;
+                           #    so nothing else may be sent as dcterms:identifier
+  abstractText: abstract
+  venue: isPartOf
+  subjects: subject
+  type: type
+  rights: rights
+  sourceUri: source
+  # Citation parts. Not real dcterms terms: DSpace's SimpleDC ingester
+  # maps any element in the dcterms namespace by local name, so local.cfg adds
+  #   swordv2-server.simpledc.volume    = publicationvolume.volumeNumber
+  #   swordv2-server.simpledc.issue     = publicationissue.issueNumber
+  #   swordv2-server.simpledc.pageStart = oaire.citation.startPage
+  #   swordv2-server.simpledc.pageEnd   = oaire.citation.endPage
+  volume: volume
+  issue: issue
+  pageStart: pageStart
+  pageEnd: pageEnd
+# No SimpleDC term reaches these SHAREOK fields; they need a DSpace mapping or METS.
+unmapped: [issn, rightsUri]
+# VIVO rdf:type -> SHAREOK dc.type. PROPOSAL from SHAREOK's most-used values; confirm with the
+# repository manager. Unknown types are left out for the reviewer to set.
+types:
+  "http://purl.org/ontology/bibo/AcademicArticle": Article
+  "http://purl.org/ontology/bibo/Article": Article
+  "http://vivoweb.org/ontology/core#Abstract": Abstract
+  "http://purl.org/ontology/bibo/Report": Technical Report
+  "http://purl.org/ontology/bibo/Thesis": Thesis
+  "http://vivoweb.org/ontology/core#ConferencePaper": Presentation
+  "http://vivoweb.org/ontology/core#ConferencePoster": Presentation

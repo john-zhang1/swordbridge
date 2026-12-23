@@ -1,0 +1,93 @@
+# Alerts for SwordBridge ("Alerts"). Load into Prometheus (rule_files) and
+# route severity=page to on-call, severity=ticket to the library systems queue. The runbook section
+# for each alert is in its annotations (docs/runbook.md). Tests: swordbridge.rules.test.yml
+# (promtool test rules), see README "Metrics and alerts".
+#
+# Thresholds marked TUNE are starting points: adjust after a few weeks of real traffic.
+groups:
+  - name: swordbridge
+    rules:
+      # ---- plan: "Any 401 from a target (credential problem): page immediately." DSpace 9.2 answers
+      # a bad SWORD password with 403, and either way the service pauses the target.
+      - alert: DepositTargetRefusedCredentials
+        expr: |
+          sum by (target) (increase(deposit_target_pauses_total{cause="refused"}[10m])) > 0
+          or
+          sum by (target) (increase(deposit_target_requests_seconds_count{status=~"401|credential_error"}[10m])) > 0
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.target }} refused SwordBridge's credentials; deposits are paused"
+          runbook: "docs/runbook.md#a-repository-is-paused"
+
+      - alert: DepositTargetStillPaused
+        expr: max by (target) (deposit_target_paused) == 1
+        for: 2h
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Deposits to {{ $labels.target }} have been paused for over 2 hours"
+          description: "Nothing is sent while paused. Fix the cause, then Resume deposits on the staff page."
+          runbook: "docs/runbook.md#a-repository-is-paused"
+
+      # ---- plan: "More than 3 FAILED_PERMANENT in an hour"
+      - alert: DepositPermanentFailures
+        expr: sum by (target) (increase(deposit_failures_total{outcome="permanent"}[1h])) > 3
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $value | humanize }} deposits to {{ $labels.target }} failed permanently in the last hour"
+          runbook: "docs/runbook.md#re-driving-a-failed-deposit"
+
+      # ---- plan: "any deposit in FILES_SENT for over 24 hours" (ENTRY_CREATED likewise: stuck mid-send)
+      - alert: DepositStuckSending
+        expr: max by (target, state) (deposit_state_oldest_age_seconds{state=~"FILES_SENT|ENTRY_CREATED"}) > 86400
+        labels:
+          severity: ticket
+        annotations:
+          summary: "A deposit to {{ $labels.target }} has been in {{ $labels.state }} for {{ $value | humanizeDuration }}"
+          runbook: "docs/runbook.md#a-deposit-is-stuck-part-way-through-sending"
+
+      # ---- plan: "Queue depth above threshold for 30 minutes"
+      - alert: DepositRetryQueueBacklog
+        expr: sum by (target) (deposit_retries_due) > 20   # TUNE
+        for: 30m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $value }} failed deposits to {{ $labels.target }} are due for retry and not draining"
+          description: "The worker is not keeping up, is not running, or every retry fails again."
+          runbook: "docs/runbook.md#re-driving-a-failed-deposit"
+
+      # ---- also worth a person's attention
+      - alert: DepositVivoWriteBackRefused
+        expr: sum(increase(deposit_vivo_links_total{outcome="refused"}[1h])) > 0
+        labels:
+          severity: ticket
+        annotations:
+          summary: "VIVO refused the handle write-back (credential or USE_SPARQL_UPDATE_API)"
+          runbook: "docs/runbook.md#reconciling-handles"
+
+      - alert: DepositSignInThrottling
+        expr: sum(increase(deposit_logins_total{outcome="throttled"}[15m])) > 10   # TUNE
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Many sign-ins were throttled in 15 minutes: password guessing?"
+
+      # ---- the service and its metrics themselves
+      - alert: SwordBridgeDown
+        expr: up{job="swordbridge"} == 0
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "SwordBridge is not answering scrapes"
+
+      - alert: DepositMetricsStale
+        expr: time() - max(deposit_gauges_refreshed_seconds) > 300
+        labels:
+          severity: ticket
+        annotations:
+          summary: "SwordBridge has not read its database gauges for {{ $value | humanizeDuration }}"
+          description: "Its database is probably unreachable; the deposit gauges show old values."

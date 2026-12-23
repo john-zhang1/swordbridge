@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${'Staff – Deposit to ' + repo})}"></head>
+<body th:attr="data-session-timeout-seconds=${sessionTimeoutSeconds}"
+      th:with="ui=${T(org.shareok.deposit.web.StaffController)}">
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <main id="main" tabindex="-1">
+    <div th:replace="~{deposit/layout :: status}"></div>
+    <h1>Staff</h1>
+    <p>Deposits that need a person, and the repository connections. Every action here is recorded in the audit
+      trail with your name.</p>
+
+    <section aria-labelledby="targets-heading">
+      <h2 id="targets-heading">Repository connections</h2>
+      <div class="target" th:each="t : ${overview.targets()}" th:id="${'target-' + t.id().value()}">
+        <h3 th:text="${t.name()}">SHAREOK</h3>
+        <p th:unless="${t.paused()}">Running: deposits are being sent.</p>
+        <th:block th:if="${t.paused()}">
+          <p class="target__state--paused">Paused since [[${ui.when(t.pausedAt())}]]: nothing is sent to [[${t.name()}]].</p>
+          <p>Reason: <span th:text="${t.pauseReason()}">reason</span></p>
+          <form method="post" th:action="@{/deposit/staff/targets/{id}/resume(id=${t.id().value()})}">
+            <button type="submit" class="button">Resume deposits<span class="visually-hidden"
+                    th:text="${' to ' + t.name()}"></span></button>
+          </form>
+        </th:block>
+        <form th:unless="${t.paused()}" class="inline-form" method="post"
+              th:action="@{/deposit/staff/targets/{id}/pause(id=${t.id().value()})}"
+              th:with="fid=${'reason-' + t.id().value()},err=${pauseError == t.id().value()}">
+          <div class="field" th:classappend="${err} ? ' field--error'">
+            <label class="label" th:for="${fid}">Why pause deposits to [[${t.name()}]]?</label>
+            <p class="hint" th:id="${fid + '-hint'}">For example, the service account's password is being changed.</p>
+            <p class="error-message" th:if="${err}" th:id="${fid + '-error'}">
+              <span class="visually-hidden">Error: </span>Say why deposits are being paused.</p>
+            <input class="input" type="text" th:id="${fid}" name="reason" required
+                   th:attr="aria-describedby=${fid + '-hint' + (err ? ' ' + fid + '-error' : '')},aria-invalid=${err ? 'true' : null}">
+          </div>
+          <button type="submit" class="button button--secondary">Pause deposits<span class="visually-hidden"
+                  th:text="${' to ' + t.name()}"></span></button>
+        </form>
+        <h4>Deposits by state</h4>
+        <p th:if="${t.counts().isEmpty()}">None yet.</p>
+        <ul class="count-list" th:unless="${t.counts().isEmpty()}">
+          <li th:each="s : ${states}" th:if="${t.counts().containsKey(s)}"
+              th:text="${s.name() + ': ' + t.counts().get(s)}">DRAFT: 3</li>
+        </ul>
+      </div>
+    </section>
+
+    <section aria-labelledby="failed-heading">
+      <h2 id="failed-heading">Failed: needs a person ([[${overview.failedPermanent().size()}]])</h2>
+      <p th:if="${overview.failedPermanent().isEmpty()}">None.</p>
+      <th:block th:unless="${overview.failedPermanent().isEmpty()}">
+        <p>The service has stopped trying these. Fix the cause (the error says what the repository answered), then
+          try again. The depositor was told library staff would look into it.</p>
+        <div class="table-scroll" role="region" aria-labelledby="failed-heading" tabindex="0">
+          <table th:replace="~{deposit/layout :: staffFailedTable(${overview.failedPermanent()}, 'Deposits that failed permanently')}"></table>
+        </div>
+      </th:block>
+    </section>
+
+    <section aria-labelledby="stuck-heading">
+      <h2 id="stuck-heading">Stuck part-way through sending ([[${overview.stuck().size()}]])</h2>
+      <p>Started sending more than [[${stuckFor}]] ago, and neither finished nor failed, for example
+        because the service stopped mid-send. Continue sending picks up from the step it stopped at; files
+        already sent are not sent again.</p>
+      <p th:if="${overview.stuck().isEmpty()}">None.</p>
+      <div class="table-scroll" role="region" aria-labelledby="stuck-heading" tabindex="0"
+           th:unless="${overview.stuck().isEmpty()}">
+        <table class="table">
+          <caption class="visually-hidden">Deposits stuck part-way through sending</caption>
+          <thead><tr><th scope="col">Publication</th><th scope="col">Depositor</th><th scope="col">State</th>
+            <th scope="col">Last change</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+          <tr th:each="d : ${overview.stuck()}">
+            <td><a th:href="@{/deposit/{id}(id=${d.id()})}" th:text="${d.record().title() ?: 'Untitled'}">Title</a></td>
+            <td th:text="${d.depositorLogin()}">jane@ou.edu</td>
+            <td th:text="${d.state()}">FILES_SENT</td>
+            <td th:text="${ui.when(d.updatedAt())}">date</td>
+            <td><form method="post" th:action="@{/deposit/staff/deposits/{id}/continue(id=${d.id()})}">
+              <button type="submit" class="button button--secondary button--small">Continue sending<span class="visually-hidden"
+                      th:text="${': ' + (d.record().title() ?: 'Untitled')}"></span></button></form></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="retrying-heading">
+      <h2 id="retrying-heading">Waiting to retry ([[${overview.retrying().size()}]])</h2>
+      <p th:if="${overview.retrying().isEmpty()}">None.</p>
+      <th:block th:unless="${overview.retrying().isEmpty()}">
+        <p>These are retried automatically, but not while their repository is paused.</p>
+        <div class="table-scroll" role="region" aria-labelledby="retrying-heading" tabindex="0">
+          <table th:replace="~{deposit/layout :: staffFailedTable(${overview.retrying()}, 'Deposits waiting to retry')}"></table>
+        </div>
+      </th:block>
+    </section>
+
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+
+</body>
+</html>

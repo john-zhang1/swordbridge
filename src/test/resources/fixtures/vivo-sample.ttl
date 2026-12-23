@@ -1,0 +1,78 @@
+# VIVO 1.16-shaped data, following the triples VIVO's own editors write
+# (AddAuthorsToInformationResourceGenerator) plus what VIVO's inference adds
+# (superclass types, vitro:mostSpecificType).
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix bibo:  <http://purl.org/ontology/bibo/> .
+@prefix vivo:  <http://vivoweb.org/ontology/core#> .
+@prefix vitro: <http://vitro.mannlib.cornell.edu/ns/vitro/0.7#> .
+@prefix foaf:  <http://xmlns.com/foaf/0.1/> .
+@prefix obo:   <http://purl.obolibrary.org/obo/> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix ind:   <https://vivo.example.edu/individual/> .
+
+# ---------------------------------------------------------------- an article with every kind of author
+ind:n100 a bibo:AcademicArticle , bibo:Article , bibo:Document ;
+    vitro:mostSpecificType bibo:AcademicArticle ;
+    rdfs:label "Quantum dots in soil"@en , "Points quantiques dans le sol"@fr ;
+    bibo:doi "10.1234/QD.2026.7" ;
+    bibo:abstract "We measure <things> & stuff."@en ;
+    vivo:dateTimeValue ind:n100dt ;
+    vivo:hasPublicationVenue ind:n200 ;
+    vivo:freetextKeyword "soil" , "quantum dots" ;
+    bibo:volume "12" ; bibo:issue "3" ; bibo:pageStart "45" ; bibo:pageEnd "67" ;
+    vivo:hasSubjectArea ind:n300 ;
+    vivo:relatedBy ind:a1 , ind:a2 , ind:a3 , ind:a4 , ind:a5 , ind:ed1 .
+
+ind:n100dt a vivo:DateTimeValue ;
+    vivo:dateTime "2026-03-15T00:00:00"^^xsd:dateTime ;
+    vivo:dateTimePrecision vivo:yearMonthPrecision .
+
+ind:n200 a bibo:Journal ; rdfs:label "Journal of Soil Physics" ; bibo:issn "1234-5678" .
+ind:n300 a <http://www.w3.org/2004/02/skos/core#Concept> ; rdfs:label "Soil science"@en , "Pédologie"@fr .
+
+# rank 2: a person with a vCard name and an ORCID iD (CJK name)
+ind:a1 a vivo:Authorship ; vivo:rank 2 ; vivo:relates ind:n100 , ind:p1 .
+ind:p1 a foaf:Person , foaf:Agent ; rdfs:label "Li, Wei" ;
+    obo:ARG_2000028 ind:c1 ; vivo:orcidId <https://orcid.org/0000-0002-1825-0097> ; vivo:relatedBy ind:a1 .
+ind:c1 a vcard:Individual ; obo:ARG_2000029 ind:p1 ; vcard:hasName ind:nm1 ; vcard:hasEmail ind:em1 .
+ind:em1 a vcard:Email , vcard:Work ; vcard:email "Li@Test.invalid" .
+ind:nm1 a vcard:Name ; vcard:givenName "伟" ; vcard:familyName "李" .
+
+# rank 1: a person with a middle name
+ind:a2 a vivo:Authorship ; vivo:rank 1 ; vivo:relates ind:n100 , ind:p2 .
+ind:p2 a foaf:Person ; rdfs:label "Depositor, Jane Q." ; obo:ARG_2000028 ind:c2 ; vivo:relatedBy ind:a2 .
+ind:c2 a vcard:Individual ; vcard:hasName ind:nm2 ; vcard:hasEmail ind:em2 , ind:em2b .
+# the authorship check matches signed-in accounts by these (the dev user's and the tests' Jane)
+ind:em2 a vcard:Email , vcard:Work ; vcard:email "vivo-depositor@test.invalid" .
+ind:em2b a vcard:Email ; vcard:email "mailto:jane@test.invalid" .
+ind:nm2 a vcard:Name ; vcard:givenName "Jane" ; vivo:middleName "Q." ; vcard:familyName "Depositor" .
+
+# rank 3: a name-only author (vcard:Individual linked straight to the authorship)
+ind:a3 a vivo:Authorship ; vivo:rank 3 ; vivo:relates ind:n100 , ind:v1 .
+ind:v1 a vcard:Individual ; rdfs:label "Øvergård, Åse" ; vcard:hasName ind:nm3 ; vivo:relatedBy ind:a3 .
+ind:nm3 a vcard:Name ; vcard:givenName "Åse" ; vcard:familyName "Øvergård" .
+
+# rank 4: an organisation as author
+ind:a4 a vivo:Authorship ; vivo:rank 4 ; vivo:relates ind:n100 , ind:o1 .
+ind:o1 a foaf:Organization ; rdfs:label "SHAREOK Consortium" ; vivo:relatedBy ind:a4 .
+
+# no rank: a person with no vCard (label only), ORCID stored with http and an X check digit
+ind:a5 a vivo:Authorship ; vivo:relates ind:n100 , ind:p3 .
+ind:p3 a foaf:Person ; rdfs:label "Smith, John" ; vivo:orcidId <http://orcid.org/0000-0001-5109-370X> ;
+    vivo:relatedBy ind:a5 .
+
+# an editor is not an author
+ind:ed1 a vivo:Editorship ; vivo:rank 1 ; vivo:relates ind:n100 , ind:p4 .
+ind:p4 a foaf:Person ; rdfs:label "Editor, Ed" ; vivo:relatedBy ind:ed1 .
+
+# ---------------------------------------------------------------- a sparse report
+ind:n101 a bibo:Report , bibo:Document ;
+    vitro:mostSpecificType bibo:Report ;
+    rdfs:label "Annual soil report" ;
+    vivo:dateTimeValue ind:n101dt ;
+    vivo:hasPublicationVenue ind:n201 .
+ind:n101dt a vivo:DateTimeValue ; vivo:dateTime "2019-01-01T00:00:00"^^xsd:dateTime ;
+    vivo:dateTimePrecision vivo:yearPrecision .
+ind:n201 a bibo:Journal ; rdfs:label "Online Soil Letters" ; bibo:eissn "8765-4321" .

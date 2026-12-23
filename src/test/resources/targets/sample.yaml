@@ -1,0 +1,9 @@
+id: sample-target
+adapter: swordv2
+serviceDocument: https://repo.example.edu/swordv2/servicedocument
+credentialRef: env:SAMPLE_SWORD
+onBehalfOf: false
+maxFileSizeMb: 100
+collections:
+  default: https://repo.example.edu/swordv2/collection/1
+crosswalk: dspace-dc

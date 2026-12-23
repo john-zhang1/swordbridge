@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${'Help and contact – Deposit to ' + repo})}"></head>
+<body th:attr="data-session-timeout-seconds=${sessionTimeoutSeconds}">
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <main id="main" tabindex="-1">
+    <h1>Help and contact</h1>
+    <p>This service sends publications from VIVO to [[${repo}]]<th:block th:if="${repoDescription != null}">,
+      [[${repoDescription}]]</th:block>. Library staff review every deposit before it is published.</p>
+    <h2 class="heading-m">Contact the library</h2>
+    <!-- PLACEHOLDER: the library's contact details. -->
+    <p>Contact details will be added here before the service opens.</p>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

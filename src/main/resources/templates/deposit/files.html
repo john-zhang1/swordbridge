@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${(errors.any() ? 'Error: ' : '') + step.label() + ' – Deposit to ' + repo})}"></head>
+<body th:attr="data-session-timeout-seconds=${sessionTimeoutSeconds}">
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <nav th:replace="~{deposit/layout :: progress(${deposit}, ${step})}"></nav>
+  <main id="main" tabindex="-1">
+    <div th:replace="~{deposit/layout :: errorSummary(${errors})}"></div>
+    <div th:replace="~{deposit/layout :: status}"></div>
+    <p class="caption" th:text="${step.label()}">Step 3 of 5</p>
+    <h1>Files</h1>
+    <p>Add the full text of the publication, and any data files that go with it.
+      Every file is checked for viruses when you upload it.</p>
+    <p class="notice" th:if="${deposit.filesExpired()}">The files you uploaded were deleted because this deposit was
+      not changed for <span th:text="${retentionDays}">7</span> days. Your details are saved, so you only need to
+      upload the files again.</p>
+    <p class="hint">Uploaded files are kept for <span th:text="${retentionDays}">7</span> days after you last work on
+      this deposit. If you don't submit by then, they are deleted and you will need to upload them again.</p>
+
+    <h2 class="heading-m">Your files</h2>
+    <p th:if="${files.isEmpty()}">You have not uploaded any files yet.</p>
+    <ul class="file-list" th:unless="${files.isEmpty()}">
+      <li th:each="f : ${files}" class="file-list__item">
+        <p class="file-list__name" th:text="${f.filename()}">paper.pdf</p>
+        <p class="file-list__meta">
+          <span th:text="${#numbers.formatDecimal(f.sizeBytes() / 1048576.0, 1, 1) + ' MB'}">1.2 MB</span>
+        </p>
+        <form method="post" th:action="@{/deposit/{id}/files/{fid}/remove(id=${deposit.id()},fid=${f.id()})}">
+          <button type="submit" class="button button--secondary">Remove<span class="visually-hidden"
+                  th:text="${' ' + f.filename()}"></span></button>
+        </form>
+      </li>
+    </ul>
+
+    <form method="post" enctype="multipart/form-data" th:action="@{/deposit/{id}/files(id=${deposit.id()})}" novalidate>
+      <div class="field" th:classappend="${errors.has('file')} ? ' field--error'">
+        <label class="label" for="file">Upload a file</label>
+        <p class="hint" id="file-hint"
+           th:text="${'PDF, Word (.docx), Excel (.xlsx), CSV or ZIP, up to ' + maxFileSizeMb + ' MB each. A deposit can have up to ' + uploadLimits.maxFiles() + ' files and ' + uploadLimits.maxTotalMb() + ' MB in total.'}">PDF ...</p>
+        <p class="error-message" th:if="${errors.has('file')}" id="file-error">
+          <span class="visually-hidden">Error: </span><span th:text="${errors.message('file')}"></span></p>
+        <input class="file-input" type="file" id="file" name="file" accept=".pdf,.docx,.xlsx,.csv,.zip"
+               th:attr="aria-invalid=${errors.has('file') ? 'true' : null},aria-describedby=${'file-hint' + (errors.has('file') ? ' file-error' : '')}">
+      </div>
+      <button type="submit" class="button button--secondary">Upload file</button>
+    </form>
+
+    <form method="post" th:action="@{/deposit/{id}/files/continue(id=${deposit.id()})}" class="continue-form">
+      <div class="checkbox" th:if="${files.isEmpty() and repoMetadataOnly}">
+        <input class="checkbox__input" type="checkbox" id="metadataOnly" name="metadataOnly" value="true"
+               th:checked="${deposit.metadataOnly()}">
+        <label class="checkbox__label" for="metadataOnly">This deposit has no files: send the details only</label>
+      </div>
+      <button type="submit" class="button">Continue</button>
+    </form>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{deposit/layout :: head(${'Deposit status: ' + (deposit.record().title() ?: 'Untitled') + ' – Deposit to ' + repo})}"></head>
+<body th:attr="data-session-timeout-seconds=${sessionTimeoutSeconds}"
+      th:with="ui=${T(org.shareok.deposit.web.WizardController)},s=${deposit.state().name()}">
+<div th:replace="~{deposit/layout :: header}"></div>
+<div class="page">
+  <main id="main" tabindex="-1">
+    <div th:replace="~{deposit/layout :: status}"></div>
+    <p class="caption">Deposit status</p>
+    <h1 th:text="${deposit.record().title() ?: 'Untitled'}">Title</h1>
+    <div class="panel">
+      <p class="panel__state" th:text="${ui.stateText(deposit.state(), repo)}">State</p>
+      <p th:if="${s == 'DRAFT' or s == 'VALIDATED'}">This deposit has not been submitted yet.</p>
+      <p th:if="${deposit.viaFallback()}">It goes through the library's account for VIVO deposits, with your name
+        recorded, because you do not have a [[${repo}]] account that can take deposits yet.</p>
+      <p th:if="${s == 'SUBMITTED' or s == 'ENTRY_CREATED' or s == 'FILES_SENT'}">Library staff will review it before it
+        appears in [[${repo}]]. We will let you know when that happens.</p>
+      <p th:if="${s == 'FAILED_RETRYABLE'}">[[${repo}]] did not respond, so we will try again automatically<span
+          th:if="${nextAttempt}" th:text="${' on ' + nextAttempt}"></span>. You do not need to do anything.</p>
+      <p th:if="${s == 'FAILED_PERMANENT'}">Something went wrong that needs a person to look at it. Library staff have been
+        told. Your deposit is saved.</p>
+      <p th:if="${s == 'REJECTED'}">Library staff returned this deposit. Contact the library to find out why.</p>
+      <p th:if="${itemUrl}">It is available at <a th:href="${itemUrl}" th:text="${itemUrl}">link</a>.</p>
+      <p th:if="${s == 'LINKED'}">The publication's page in VIVO now links to it.</p>
+    </div>
+    <ul class="action-list">
+      <li th:if="${deposit.state().isEditable()}"><a class="button"
+          th:href="@{/deposit/{id}/review(id=${deposit.id()})}">Continue your deposit</a></li>
+      <li th:if="${deposit.state().isWithdrawable()}"><a th:href="@{/deposit/{id}/withdraw(id=${deposit.id()})}">Withdraw
+        this deposit</a></li>
+      <li th:if="${ui.hideable(deposit.state()) and !deposit.hidden()}">
+        <form method="post" th:action="@{/deposit/{id}/hide(id=${deposit.id()})}">
+          <button type="submit" class="button button--secondary">Remove from my deposits</button></form></li>
+      <li><a th:href="@{/deposit}">Back to my deposits</a></li>
+    </ul>
+
+    <section th:if="${history != null}" aria-labelledby="staff-heading" th:with="sui=${T(org.shareok.deposit.web.StaffController)}">
+      <h2 id="staff-heading">For library staff</h2>
+      <dl class="summary">
+        <div class="summary__row"><dt>Depositor</dt><dd th:text="${deposit.depositorId()}">id</dd></div>
+        <div class="summary__row"><dt>Sent On-Behalf-Of</dt><dd th:text="${deposit.depositorLogin() ?: '–'}">login</dd></div>
+        <div class="summary__row" th:if="${deposit.viaFallback()}"><dt>Deposited for</dt>
+          <dd th:text="${deposit.fallbackFor()}">who</dd></div>
+        <div class="summary__row"><dt>State</dt><dd th:text="${s + ', ' + deposit.attempts() + ' attempt(s)'}">state</dd></div>
+        <div class="summary__row" th:if="${deposit.lastError() != null}"><dt>Last error</dt>
+          <dd th:text="${deposit.lastErrorClass() + ': ' + deposit.lastError()}">error</dd></div>
+        <div class="summary__row" th:if="${deposit.handle() != null}"><dt>Edit-IRI</dt>
+          <dd th:text="${deposit.handle().editIri()}">iri</dd></div>
+        <div class="summary__row"><dt>Deposit id</dt><dd th:text="${deposit.id()}">id</dd></div>
+      </dl>
+      <form th:if="${s == 'FAILED_PERMANENT' or s == 'FAILED_RETRYABLE'}" method="post"
+            th:action="@{/deposit/staff/deposits/{id}/retry(id=${deposit.id()})}">
+        <input type="hidden" name="back" value="status">
+        <button type="submit" class="button">Try again now</button>
+      </form>
+      <form th:if="${s == 'REJECTED' and deposit.handle() != null}" method="post"
+            th:action="@{/deposit/staff/deposits/{id}/reopen(id=${deposit.id()})}">
+        <p id="reopen-hint">If this deposit was marked as returned by mistake and [[${repo}]] still has it in review or
+          published, you can put it back. Nothing changes if [[${repo}]] no longer has it.</p>
+        <button type="submit" class="button button--secondary" aria-describedby="reopen-hint">Put back in review</button>
+      </form>
+      <h3>History</h3>
+      <div class="table-scroll" role="region" aria-labelledby="history-caption" tabindex="0">
+        <table class="table history">
+          <caption id="history-caption">Audit trail, oldest first</caption>
+          <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th>
+            <th scope="col">Change</th><th scope="col">Outcome</th><th scope="col">Detail</th></tr></thead>
+          <tbody>
+          <tr th:each="e : ${history}">
+            <td th:text="${sui.when(e.at())}">date</td>
+            <td th:text="${e.actor()}">actor</td>
+            <td th:text="${e.action()}">action</td>
+            <td th:text="${e.fromState() == null and e.toState() == null ? '' : (e.fromState() ?: '–') + ' → ' + (e.toState() ?: '–')}">change</td>
+            <td th:text="${e.outcome()}">ok</td>
+            <td th:text="${e.detail()}">detail</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+<div th:replace="~{deposit/layout :: footer}"></div>
+</body>
+</html>

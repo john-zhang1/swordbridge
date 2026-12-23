@@ -1,0 +1,27 @@
+# Integration tests: ONLY the *_test database (ItDatabaseGuard aborts otherwise).
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5432/deposit_service_test
+    # each cached test context keeps its own pool; several contexts plus DSpace exhaust max_connections
+    hikari:
+      maximum-pool-size: 3
+      minimum-idle: 0
+deposit:
+  staging-dir: target/it-staging
+  uploads:
+    max-total-size: 1500KB   # above the fake target's 1 MB per-file limit, small enough to reach in a test
+  worker:
+    enabled: false
+  dev-user:
+    username: it-user
+    password: it-pass
+    repository-login: vivo-depositor@test.invalid
+  # AuditTrailIT checks the protection itself; a single-role setup (no DEPOSIT_DB_OWNER_*) still runs
+  audit:
+    require-append-only: false
+  # the authorship check (plan 7.4): authors match by VIVO email/ORCID (fixtures); n101 has no authors,
+  # so only staff may deposit it; proxy@ may deposit for p3 (John Smith)
+  authorization:
+    staff-logins: [vivo-depositor@test.invalid, jane@test.invalid]
+    proxies:
+      "[proxy@test.invalid]": [https://vivo.example.edu/individual/p3]
